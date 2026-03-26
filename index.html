@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Untitled</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Aşkı Büyüt: Ultimate</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #11001c; --primary: #ff1053; --secondary: #ff7eb3;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; touch-action: none; }
+        body { background: linear-gradient(135deg, var(--bg) 0%, #3a0ca3 100%); font-family: 'Nunito', sans-serif; overflow: hidden; height: 100vh; }
+        
+        #game-container {
+            position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+            width: 100%; max-width: 450px; height: 85vh;
+            border: 4px solid rgba(255, 255, 255, 0.15); border-top: none; border-bottom-left-radius: 20px; border-bottom-right-radius: 20px;
+            background: rgba(0, 0, 0, 0.25); backdrop-filter: blur(8px);
+        }
+        canvas { display: block; width: 100%; height: 100%; position: absolute; top: 0; left: 0; z-index: 1; }
+
+        .overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 20; background: rgba(0,0,0,0.7); backdrop-filter: blur(5px); transition: opacity 0.3s; }
+        .hidden { opacity: 0; pointer-events: none !important; }
+        
+        .panel { background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 24px; padding: 2.5rem; width: 85%; max-width: 380px; text-align: center; color: white; box-shadow: 0 10px 40px rgba(0,0,0,0.6); }
+        h1 { font-family: 'Fredoka One', cursive; font-size: 2.5rem; color: var(--secondary); margin-bottom: 15px; text-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+        p { font-size: 1.1rem; margin-bottom: 25px; color: #f8f9fa; }
+        
+        .btn { background: linear-gradient(45deg, var(--primary), var(--secondary)); border: none; padding: 15px 30px; border-radius: 50px; color: white; font-weight: 900; font-size: 1.2rem; cursor: pointer; width: 100%; box-shadow: 0 5px 20px rgba(255,16,83,0.5); transition: transform 0.1s; text-transform: uppercase; }
+        .btn:active { transform: scale(0.95); }
+
+        #hud { position: absolute; top: 15px; left: 50%; transform: translateX(-50%); width: 100%; max-width: 450px; display: flex; justify-content: space-between; padding: 0 20px; z-index: 5; pointer-events: none; }
+        .hud-box { background: rgba(0,0,0,0.5); border: 2px solid rgba(255,255,255,0.1); padding: 8px 15px; border-radius: 15px; color: white; font-weight: bold; font-size: 1.2rem; display: flex; align-items: center; gap: 8px; backdrop-filter: blur(5px); }
+        
+        /* Aşk Sarsıntısı Butonu (Ultimate Ability) */
+        #shake-btn-container { position: absolute; bottom: 20px; right: 20px; z-index: 10; display: none; }
+        #shake-btn { width: 70px; height: 70px; border-radius: 50%; background: #4361ee; border: 3px solid #4cc9f0; color: white; font-size: 24px; font-weight: bold; cursor: pointer; box-shadow: 0 0 20px #4cc9f0; display: flex; justify-content: center; align-items: center; transition: all 0.3s; }
+        #shake-btn.disabled { background: #333; border-color: #555; box-shadow: none; opacity: 0.5; pointer-events: none; }
+        #shake-btn:active { transform: scale(0.9); }
+        .shake-progress { position: absolute; bottom: 0; left: 0; width: 100%; background: rgba(76, 201, 240, 0.5); border-radius: 50%; z-index: -1; transition: height 0.3s; }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <canvas id="gameCanvas"></canvas>
+    </div>
+
+    <div id="hud" style="display: none;">
+        <div class="hud-box">Skor: <span id="score">0</span></div>
+        <div class="hud-box">Sıradaki: <span id="next-item">💌</span></div>
+    </div>
+
+    <div id="shake-btn-container">
+        <button id="shake-btn" class="disabled">
+            <div class="shake-progress" id="shake-fill" style="height: 0%;"></div>
+            🌪️
+        </button>
+    </div>
+
+    <div id="screen-start" class="overlay active">
+        <div class="panel">
+            <h1>Aşkı Büyüt!</h1>
+            <p>Küçük hediyeleri birleştir, zincirleme kombolar yap ve en büyük kalbe ulaş. seni çokseviyorum balımmmm bilgin olsun!</p>
+            <p style="font-size: 0.9rem; color: #ccc;">💡 Sıkışırsan "Sarsıntı" yeteneğini kullanmayı unutma.</p>
+            <button class="btn" id="startBtn">OYUNA BAŞLA</button>
+        </div>
+    </div>
+
+    <div id="screen-win" class="overlay hidden">
+        <div class="panel">
+            <h1>Seninle Her Şey Büyüyor 💖</h1>
+            <p>Nasıl bu oyunda küçük şeyler birleşip devasa bir kalbe dönüştüyse, sana olan sevgim de her saniye öyle büyüyor. İyi ki doğdun sevgilim!. Nur seni çokseviyorum aşkım
+          </p>
+            <button class="btn" onclick="Game.restart()">Tekrar Oyna</button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * @title Suika Engine - PhD Level
+         * @features Sub-stepping physics, Hit Stop, Procedural Audio, Combo System, Ultimate Ability
+         */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('game-container');
+        let width, height;
+
+        // Oyun Obje Verileri (Tier List)
+        const LEVELS = [
+            { emoji: '💌', r: 18, color: '#ffb3c6' },
+            { emoji: '🌹', r: 28, color: '#ff8fa3' },
+            { emoji: '🍫', r: 42, color: '#ff4d6d' },
+            { emoji: '🧸', r: 58, color: '#c9184a' },
+            { emoji: '🎁', r: 75, color: '#a01a58' },
+            { emoji: '🎂', r: 95, color: '#800f2f' },
+            { emoji: '💎', r: 120, color: '#00bbf9' },
+            { emoji: '💖', r: 150, color: '#ff0a54' } // Final
+        ];
+
+        // --- PROSEDÜREL SES MOTORU (Web Audio API) ---
+        const AudioSys = {
+            ctx: null,
+            init() {
+                if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+            },
+            playPop(level) {
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                
+                // Seviye arttıkça ses kalınlaşsın (pitch drop)
+                const baseFreq = 600 - (level * 50); 
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(baseFreq, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(baseFreq/2, this.ctx.currentTime + 0.1);
+                
+                gain.gain.setValueAtTime(0.3, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.1);
+                
+                osc.start(); osc.stop(this.ctx.currentTime + 0.1);
+            },
+            playCombo() {
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(800, this.ctx.currentTime);
+                osc.frequency.linearRampToValueAtTime(1200, this.ctx.currentTime + 0.2);
+                gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.2);
+                osc.start(); osc.stop(this.ctx.currentTime + 0.2);
+            }
+        };
+
+        // --- FİZİK NESNELERİ ---
+        class Body {
+            constructor(x, y, level) {
+                this.x = x; this.y = y;
+                this.vx = 0; this.vy = 0;
+                this.level = level;
+                this.r = LEVELS[level].r;
+                this.mass = Math.PI * this.r * this.r; // Kütle alanla doğru orantılı
+                this.markedForMerge = false;
+                this.scale = 0.1; // Çıkış animasyonu için
+            }
+            update(dt, gravity) {
+                this.vy += gravity * dt;
+                this.x += this.vx * dt;
+                this.y += this.vy * dt;
+                
+                // Havadan düşerken sürtünme
+                this.vx *= 0.99; 
+                this.vy *= 0.99;
+
+                // Animasyon
+                if (this.scale < 1) this.scale += dt * 5;
+                if (this.scale > 1) this.scale = 1;
+            }
+            draw(ctx) {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.scale(this.scale, this.scale);
+
+                ctx.beginPath();
+                ctx.arc(0, 0, this.r, 0, Math.PI * 2);
+                ctx.fillStyle = LEVELS[this.level].color;
+                ctx.fill();
+                ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.stroke();
+
+                // 3D Gölgelendirme
+                const grad = ctx.createRadialGradient(-this.r*0.3, -this.r*0.3, this.r*0.1, 0, 0, this.r);
+                grad.addColorStop(0, 'rgba(255,255,255,0.5)');
+                grad.addColorStop(1, 'rgba(0,0,0,0.2)');
+                ctx.fillStyle = grad; ctx.fill();
+
+                ctx.font = `${this.r * 1.1}px Arial`;
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText(LEVELS[this.level].emoji, 0, 0);
+                ctx.restore();
+            }
+        }
+
+        class FloatingText {
+            constructor(x, y, text, color) {
+                this.x = x; this.y = y; this.text = text; this.color = color;
+                this.life = 1.0; this.vy = -50;
+            }
+            update(dt) { this.y += this.vy * dt; this.life -= dt; }
+            draw(ctx) {
+                if(this.life <= 0) return;
+                ctx.globalAlpha = Math.max(0, this.life);
+                ctx.font = 'bold 28px Nunito'; ctx.textAlign = 'center';
+                ctx.fillStyle = this.color;
+                ctx.shadowColor = '#fff'; ctx.shadowBlur = 10;
+                ctx.fillText(this.text, this.x, this.y);
+                ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+            }
+        }
+
+        // --- ANA MOTOR ---
+        const Game = {
+            state: 'menu',
+            bodies: [],
+            particles: [],
+            texts: [],
+            score: 0,
+            nextLevel: 0,
+            dropperX: 0,
+            canDrop: true,
+            lastTime: 0,
+            
+            // Juice (Oyun Hissi) Değişkenleri
+            hitStop: 0,
+            shakeTime: 0,
+            comboCount: 0,
+            comboTimer: 0,
+            
+            // Ultimate Yetenek
+            shakeEnergy: 0,
+            maxShakeEnergy: 100,
+
+            init() {
+                this.resize();
+                window.addEventListener('resize', () => this.resize());
+                this.bindInput();
+                
+                document.getElementById('startBtn').addEventListener('click', () => {
+                    AudioSys.init(); // Kullanıcı tıklamasıyla sesi başlat
+                    this.start();
+                });
+                requestAnimationFrame(t => this.loop(t));
+            },
+
+            resize() {
+                width = canvas.width = container.clientWidth;
+                height = canvas.height = container.clientHeight;
+                this.dropperX = width / 2;
+            },
+
+            start() {
+                this.state = 'play';
+                this.bodies = []; this.particles = []; this.texts = [];
+                this.score = 0; this.shakeEnergy = 0; this.comboCount = 0;
+                this.nextLevel = Math.floor(Math.random() * 3);
+                this.canDrop = true;
+                
+                document.getElementById('screen-start').className = 'overlay hidden';
+                document.getElementById('screen-win').className = 'overlay hidden';
+                document.getElementById('hud').style.display = 'flex';
+                document.getElementById('shake-btn-container').style.display = 'block';
+                
+                this.updateHUD();
+                this.lastTime = performance.now();
+            },
+
+            restart() { this.start(); },
+
+            updateHUD() {
+                document.getElementById('score').innerText = this.score;
+                document.getElementById('next-item').innerText = LEVELS[this.nextLevel].emoji;
+                
+                const shakeBtn = document.getElementById('shake-btn');
+                const shakeFill = document.getElementById('shake-fill');
+                shakeFill.style.height = `${(this.shakeEnergy / this.maxShakeEnergy) * 100}%`;
+                
+                if(this.shakeEnergy >= this.maxShakeEnergy) {
+                    shakeBtn.classList.remove('disabled');
+                } else {
+                    shakeBtn.classList.add('disabled');
+                }
+            },
+
+            triggerUltimateShake() {
+                if (this.shakeEnergy < this.maxShakeEnergy) return;
+                this.shakeEnergy = 0;
+                this.updateHUD();
+                this.shakeTime = 0.5; // Yarım saniye deprem
+                AudioSys.playCombo();
+                
+                // Tüm nesneleri havaya fırlat
+                this.bodies.forEach(b => {
+                    b.vy = -(Math.random() * 800 + 400);
+                    b.vx = (Math.random() - 0.5) * 400;
+                });
+                this.texts.push(new FloatingText(width/2, height/2, "AŞK SARSINTISI!", "#4cc9f0"));
+            },
+
+            bindInput() {
+                const moveDropper = (x) => {
+                    if (this.state !== 'play' || !this.canDrop) return;
+                    const rect = canvas.getBoundingClientRect();
+                    const targetX = x - rect.left;
+                    const r = LEVELS[this.nextLevel].r;
+                    this.dropperX = Math.max(r, Math.min(width - r, targetX));
+                };
+
+                const dropBody = () => {
+                    if (this.state !== 'play' || !this.canDrop) return;
+                    this.bodies.push(new Body(this.dropperX, 40, this.nextLevel));
+                    this.canDrop = false;
+                    this.nextLevel = Math.floor(Math.random() * 3);
+                    this.updateHUD();
+                    setTimeout(() => { this.canDrop = true; }, 700);
+                };
+
+                canvas.addEventListener('mousemove', e => moveDropper(e.clientX));
+                canvas.addEventListener('mousedown', dropBody);
+                canvas.addEventListener('touchmove', e => moveDropper(e.touches[0].clientX));
+                canvas.addEventListener('touchend', dropBody);
+                
+                document.getElementById('shake-btn').addEventListener('click', () => this.triggerUltimateShake());
+            },
+
+            solvePhysics(dt) {
+                const gravity = 1800; // Sert yerçekimi hissi
+                const damping = 0.3; // Duvar sekmesi
+
+                // 1. Pozisyon ve Hız Güncelleme
+                this.bodies.forEach(b => b.update(dt, gravity));
+
+                // 2. Çarpışma Çözümleme (Kapsamlı Döngü)
+                for (let i = 0; i < this.bodies.length; i++) {
+                    let b1 = this.bodies[i];
+                    
+                    // Duvar Sınırları
+                    if (b1.x - b1.r < 0) { b1.x = b1.r; b1.vx *= -damping; }
+                    if (b1.x + b1.r > width) { b1.x = width - b1.r; b1.vx *= -damping; }
+                    if (b1.y + b1.r > height) { b1.y = height - b1.r; b1.vy *= -damping; b1.vx *= 0.8; }
+
+                    for (let j = i + 1; j < this.bodies.length; j++) {
+                        let b2 = this.bodies[j];
+                        if (b1.markedForMerge || b2.markedForMerge) continue;
+
+                        let dx = b2.x - b1.x; let dy = b2.y - b1.y;
+                        let distSq = dx*dx + dy*dy;
+                        let minDist = b1.r + b2.r;
+
+                        if (distSq < minDist * minDist) {
+                            let dist = Math.sqrt(distSq);
+                            if (dist === 0) { dx=1; dy=0; dist=1; }
+
+                            // MERGE (BİRLEŞME) KONTROLÜ
+                            if (b1.level === b2.level && b1.level < LEVELS.length - 1) {
+                                b1.markedForMerge = true; b2.markedForMerge = true;
+                                const nextLvl = b1.level + 1;
+                                const midX = (b1.x + b2.x) / 2;
+                                const midY = (b1.y + b2.y) / 2;
+                                
+                                // Yeni Nesne
+                                let newBody = new Body(midX, midY, nextLvl);
+                                newBody.vy = -200; // Hafif zıplama
+                                this.bodies.push(newBody);
+                                
+                                // KOMBO SİSTEMİ
+                                this.comboCount++;
+                                this.comboTimer = 1.5; // 1.5 saniye içinde yeni birleşme olursa kombo sürer
+                                const multiplier = this.comboCount;
+                                this.score += (nextLvl * 10) * multiplier;
+                                
+                                // Ultimate Yetenek Şarjı
+                                this.shakeEnergy = Math.min(this.maxShakeEnergy, this.shakeEnergy + (nextLvl * 5));
+                                this.updateHUD();
+
+                                // JUICE: Hit Stop & Audio & Shake
+                                AudioSys.playPop(nextLvl);
+                                if (multiplier > 1) {
+                                    this.texts.push(new FloatingText(midX, midY - 50, `Kombo x${multiplier}!`, '#ffb3c6'));
+                                    AudioSys.playCombo();
+                                } else {
+                                    this.texts.push(new FloatingText(midX, midY - 20, `+${(nextLvl * 10)}`, '#fff'));
+                                }
+
+                                if (nextLvl >= 3) { // Büyük nesnelerde ekran sarsılsın
+                                    this.shakeTime = 0.1 * (nextLvl - 2);
+                                    this.hitStop = 0.05; // 50ms zaman donması (Hit Stop)
+                                }
+
+                                // KAZANMA DURUMU
+                                if (nextLvl === LEVELS.length - 1) {
+                                    setTimeout(() => this.win(), 1000);
+                                }
+                                continue;
+                            }
+
+                            // FİZİKSEL ÇARPIŞMA (Position Correction)
+                            let overlap = minDist - dist;
+                            let nx = dx / dist; let ny = dy / dist;
+                            
+                            // Kütle oranlarına göre ayır
+                            let totalMass = b1.mass + b2.mass;
+                            let r1 = b2.mass / totalMass;
+                            let r2 = b1.mass / totalMass;
+
+                            b1.x -= nx * overlap * r1; b1.y -= ny * overlap * r1;
+                            b2.x += nx * overlap * r2; b2.y += ny * overlap * r2;
+
+                            // Hız aktarımı (Impulse)
+                            let rvx = b2.vx - b1.vx; let rvy = b2.vy - b1.vy;
+                            let velAlongNormal = rvx * nx + rvy * ny;
+
+                            if (velAlongNormal < 0) {
+                                let e = 0.1; // Düşük bounciness
+                                let jImpulse = -(1 + e) * velAlongNormal / (1/b1.mass + 1/b2.mass);
+                                b1.vx -= (jImpulse / b1.mass) * nx; b1.vy -= (jImpulse / b1.mass) * ny;
+                                b2.vx += (jImpulse / b2.mass) * nx; b2.vy += (jImpulse / b2.mass) * ny;
+                            }
+                        }
+                    }
+                }
+            },
+
+            win() {
+                this.state = 'win';
+                this.shakeTime = 1.0;
+                document.getElementById('hud').style.display = 'none';
+                document.getElementById('shake-btn-container').style.display = 'none';
+                document.getElementById('screen-win').className = 'overlay active';
+            },
+
+            loop(timestamp) {
+                let rawDt = (timestamp - this.lastTime) / 1000;
+                if (rawDt > 0.1) rawDt = 0.1; 
+                this.lastTime = timestamp;
+
+                // Kombo Zamanlayıcısı
+                if (this.comboTimer > 0) {
+                    this.comboTimer -= rawDt;
+                    if (this.comboTimer <= 0) this.comboCount = 0;
+                }
+
+                ctx.clearRect(0, 0, width, height);
+
+                if (this.state === 'play' || this.state === 'win') {
+                    
+                    // Hit Stop (Zamanı dondurma efekti)
+                    if (this.hitStop > 0) {
+                        this.hitStop -= rawDt;
+                    } else {
+                        // Sub-stepping Fiziği (Motoru Pürüzsüz Yapar)
+                        const SUBSTEPS = 4;
+                        const dt = rawDt / SUBSTEPS;
+                        for(let i=0; i<SUBSTEPS; i++) {
+                            this.solvePhysics(dt);
+                        }
+                        
+                        // Birleşenleri sil
+                        this.bodies = this.bodies.filter(b => !b.markedForMerge);
+                        
+                        // Metin güncellemeleri
+                        this.texts.forEach(t => t.update(rawDt));
+                        this.texts = this.texts.filter(t => t.life > 0);
+                    }
+
+                    // Ekran Sarsıntısı (Screen Shake)
+                    if (this.shakeTime > 0) {
+                        this.shakeTime -= rawDt;
+                        const mag = 10;
+                        ctx.save();
+                        ctx.translate((Math.random()-0.5)*mag, (Math.random()-0.5)*mag);
+                    }
+
+                    // Çizimler
+                    this.bodies.forEach(b => b.draw(ctx));
+                    this.texts.forEach(t => t.draw(ctx));
+
+                    // Titreme Bitiş
+                    if (this.shakeTime > 0) ctx.restore();
+
+                    // Hedef Belirleyici (Kılavuz Çizgi)
+                    if (this.state === 'play' && this.canDrop) {
+                        const r = LEVELS[this.nextLevel].r;
+                        ctx.beginPath();
+                        ctx.moveTo(this.dropperX, 40 + r); ctx.lineTo(this.dropperX, height);
+                        ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)'; ctx.setLineDash([10, 10]); ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
+
+                        ctx.globalAlpha = 0.7;
+                        ctx.beginPath(); ctx.arc(this.dropperX, 40, r, 0, Math.PI*2);
+                        ctx.fillStyle = LEVELS[this.nextLevel].color; ctx.fill();
+                        ctx.font = `${r * 1.1}px Arial`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                        ctx.fillText(LEVELS[this.nextLevel].emoji, this.dropperX, 40);
+                        ctx.globalAlpha = 1;
+                    }
+                }
+
+                requestAnimationFrame(t => this.loop(t));
+            }
+        };
+
+        Game.init();
+    </script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
